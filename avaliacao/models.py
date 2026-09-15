@@ -17,6 +17,8 @@ class Redacao(models.Model):
     STATUS_CHOICES = (
         ('RASCUNHO', 'Rascunho'),
         ('ENVIADA', 'Enviada'),
+        ('PROCESSANDO', 'Processando'),
+        ('CORRIGINDO', 'Corrigindo'),
         ('CORRIGIDA', 'Corrigida'),
     )
     aluno = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='redacoes', limit_choices_to={'tipoUsuario': 'ALUNO'})
