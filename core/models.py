@@ -1,7 +1,8 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+from .common_models import CommonModel
 
-class Usuario(AbstractUser):
+class Usuario(AbstractUser, CommonModel):
     TIPO_USUARIO_CHOICES = (
         ('ALUNO', 'Aluno'),
         ('PROFESSOR', 'Professor'),
@@ -14,7 +15,7 @@ class Usuario(AbstractUser):
         return f"{self.username} ({self.get_tipoUsuario_display()})"
 
 
-class Endereco(models.Model):
+class Endereco(CommonModel):
     cep = models.CharField(max_length=9)
     estado = models.CharField(max_length=2)
     cidade = models.CharField(max_length=100)
@@ -26,7 +27,7 @@ class Endereco(models.Model):
         return f"{self.rua}, {self.numeroCasa} - {self.cidade}/{self.estado}"
 
 
-class Escola(models.Model):
+class Escola(CommonModel):
     nome = models.CharField(max_length=255)
     cnpj = models.CharField(max_length=18, unique=True)
     telefone = models.CharField(max_length=20)
@@ -38,7 +39,7 @@ class Escola(models.Model):
         return self.nome
 
 
-class Turma(models.Model):
+class Turma(CommonModel):
     escola = models.ForeignKey(Escola, on_delete=models.CASCADE, related_name='turmas')
     professor = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='turmas_ministradas', limit_choices_to={'tipoUsuario': 'PROFESSOR'})
     alunos = models.ManyToManyField(Usuario, related_name='turmas_matriculadas', limit_choices_to={'tipoUsuario': 'ALUNO'})
@@ -46,9 +47,3 @@ class Turma(models.Model):
 
     def __str__(self):
         return f"Turma {self.codigoTurma} - {self.escola.nome}"
-
-
-
-
-
-

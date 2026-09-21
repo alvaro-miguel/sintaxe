@@ -1,9 +1,10 @@
 from django.db import models
 from core.models import Usuario, Turma
+from core.common_models import CommonModel
 
 # Create your models here.
 
-class Tema(models.Model):
+class Tema(CommonModel):
     turma = models.ForeignKey(Turma, on_delete=models.CASCADE, related_name='temas')
     tema = models.CharField(max_length=255)
     dataPublicacao = models.DateTimeField(auto_now_add=True)
@@ -13,7 +14,7 @@ class Tema(models.Model):
         return self.tema
 
 
-class Redacao(models.Model):
+class Redacao(CommonModel):
     STATUS_CHOICES = (
         ('RASCUNHO', 'Rascunho'),
         ('ENVIADA', 'Enviada'),
@@ -31,10 +32,10 @@ class Redacao(models.Model):
         unique_together = ('aluno', 'tema')
 
     def __str__(self):
-        return f"Redação de {self.aluno.username} para o tema {self.tema.tema}"
+        return f"Redação de {self.aluno.username} para o tema: {self.tema.tema}"
 
 
-class Avaliacao(models.Model):
+class Avaliacao(CommonModel):
     redacao = models.OneToOneField(Redacao, on_delete=models.CASCADE, related_name='avaliacao')
     c1 = models.IntegerField(default=0)
     c2 = models.IntegerField(default=0)

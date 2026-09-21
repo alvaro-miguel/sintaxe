@@ -4,7 +4,7 @@ from .models import Usuario, Endereco, Escola, Turma
 class UsuarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
-        # Não enviamos a senha ou dados sensíveis na API por padrão
+
         fields = ['id', 'username', 'first_name', 'last_name', 'email', 'tipoUsuario', 'matricula', 'telefone']
 
 class EnderecoSerializer(serializers.ModelSerializer):
@@ -13,7 +13,6 @@ class EnderecoSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class EscolaSerializer(serializers.ModelSerializer):
-    # Permite trazer os dados do endereço aninhados (ao invés de apenas o ID)
     endereco = EnderecoSerializer(read_only=True)
     
     class Meta:

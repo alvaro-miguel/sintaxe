@@ -12,7 +12,6 @@ class AvaliacaoSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class RedacaoSerializer(serializers.ModelSerializer):
-    # Ao retornar uma redação, já trazemos a avaliação dela junta, se existir
     avaliacao = AvaliacaoSerializer(read_only=True)
     
     class Meta:
