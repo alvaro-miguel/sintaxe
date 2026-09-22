@@ -1,20 +1,20 @@
 from rest_framework import serializers
 from .models import Tema, Redacao, Avaliacao
+from core.common_serializer import CommonSerializer
 
-class TemaSerializer(serializers.ModelSerializer):
+class TemaSerializer(CommonSerializer):
     class Meta:
         model = Tema
         fields = '__all__'
 
-class AvaliacaoSerializer(serializers.ModelSerializer):
+class AvaliacaoSerializer(CommonSerializer):
     class Meta:
         model = Avaliacao
         fields = '__all__'
 
-class RedacaoSerializer(serializers.ModelSerializer):
+class RedacaoSerializer(CommonSerializer):
     avaliacao = AvaliacaoSerializer(read_only=True)
     
     class Meta:
         model = Redacao
-        fields = ['id', 'aluno', 'tema', 'textoRedacao', 'status', 'dataEnvio', 'avaliacao']
-
+        fields = CommonSerializer.Meta.fields + ['aluno', 'tema', 'textoRedacao', 'status', 'dataEnvio', 'avaliacao']

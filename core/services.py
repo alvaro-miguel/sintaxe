@@ -1,8 +1,10 @@
 from django.db import transaction
 from core.models import Usuario, Endereco, Escola, Turma
+from core.validations import validate_params
 
 @transaction.atomic
 def cadastrar_aluno(dados_usuario):
+    validate_params(dados_usuario)
 
     aluno = Usuario.objects.create(
         username=dados_usuario.get('username'),
@@ -18,8 +20,11 @@ def cadastrar_aluno(dados_usuario):
 
     return aluno
 
+
 @transaction.atomic
 def cadastrar_escola(dados_escola, dados_endereco):
+    validate_params(dados_escola, dados_endereco)
+
     endereco = Endereco.objects.create(**dados_endereco)
 
     escola = Escola.objects.create(
@@ -30,13 +35,12 @@ def cadastrar_escola(dados_escola, dados_endereco):
         endereco=endereco
     )
 
-    if endereco and 'cnpj':
-        endereco.save()
-
     return escola
 
 @transaction.atomic
 def cadastrar_turma(dados_turma, professor_id, escola_id):
+    validate_params(dados_turma, professor_id, escola_id)
+
     professor = Usuario.objects.get(id=professor_id, tipoUsuario='PROFESSOR')
     escola = Escola.objects.get(id=escola_id)
     turma = Turma.objects.create(
@@ -45,13 +49,12 @@ def cadastrar_turma(dados_turma, professor_id, escola_id):
         escola=escola
     )
 
-    if professor and 'codigoTurma':
-        turma.save()
-
     return turma
 
 @transaction.atomic
 def matricular_aluno(codigo_turma, aluno_id):
+    validate_params(codigo_turma, aluno_id)
+    
     turma = Turma.objects.select_for_update().get(codigoTurma=codigo_turma)
     aluno = Usuario.objects.get(id=aluno_id, tipoUsuario='ALUNO')
     turma.alunos.add(aluno)
