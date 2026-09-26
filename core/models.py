@@ -1,8 +1,6 @@
 from django.db import models
 from django.utils import timezone
-from django.contrib.auth.models import AbstractUser
-
-
+from django.contrib.auth.models import AbstractUser 
 
 class ActiveManager(models.Manager):
 
@@ -44,7 +42,8 @@ class Usuario(AbstractUser, CommonModel):
         ('PROFESSOR', 'Professor'),
         ('COORDENACAO','Coordenacao'),
     )
-    numero = models.CharField(max_length=15)
+    email = models.EmailField(unique=True)
+    telefone = models.CharField(max_length=15)
     tipo_usuario = models.CharField(max_length=20, choices=TIPO_USUARIO_CHOICES)
     matricula = models.CharField(max_length=20, null=True, blank=True)
 
@@ -58,15 +57,15 @@ class Endereco(CommonModel):
     cidade = models.CharField(max_length=100)
     bairro = models.CharField(max_length=100)
     rua = models.CharField(max_length=255)
-    numero = models.CharField(max_length=10)
+    numero_endereco = models.CharField(max_length=10)
 
     def __str__(self):
-        return f"{self.numero} - {self.rua}, {self.cidade}({self.estado})"
+        return f"{self.numero_endereco} - {self.rua}, {self.cidade}({self.estado})"
 
 
 class Escola(CommonModel):
     nome = models.CharField(max_length=50)
-    numero = models.CharField(max_length=15)
+    telefone = models.CharField(max_length=15)
     cnpj = models.CharField(max_length=18)
     endereco = models.OneToOneField(Endereco, on_delete=models.CASCADE, related_name='escola')
     membros = models.ManyToManyField(Usuario, related_name='escolas')
