@@ -1,32 +1,25 @@
 from rest_framework import serializers
 from .models import Usuario, Endereco, Escola, Turma
-from .common_serializer import CommonSerializer
 
-class UsuarioSerializer(CommonSerializer):
+class UsuarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
-        # Somamos os campos padrão do CommonModel com os específicos do Usuario
-        fields = CommonSerializer.Meta.fields + ['username', 'first_name', 'last_name', 'email', 'tipoUsuario', 'matricula', 'telefone']
+        fields = ['id', 'username', 'nome', 'email', 'tipo_usuario', 'telefone', 'ativo']
 
-class EnderecoSerializer(CommonSerializer):
+class EnderecoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Endereco
         fields = '__all__'
 
-class EscolaSerializer(CommonSerializer):
+class EscolaSerializer(serializers.ModelSerializer):
     endereco = EnderecoSerializer(read_only=True)
     
     class Meta:
         model = Escola
-        # Somamos os campos padrão com os da Escola
-        fields = CommonSerializer.Meta.fields + ['nome', 'cnpj', 'telefone', 'email', 'endereco']
+        fields = ['id', 'nome', 'cnpj', 'telefone', 'email', 'endereco', 'ativo']
 
-class TurmaSerializer(CommonSerializer):
-    qtd_alunos = serializers.SerializerMethodField()
+class TurmaSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Turma
-        fields = CommonSerializer.Meta.fields + ['codigoTurma', 'escola', 'professor', 'alunos', 'qtd_alunos']
-        
-    def get_qtd_alunos(self, obj):
-        return obj.alunos.count()
+        fields = ['id', 'codigo_turma', 'escola', 'professor', 'alunos', 'qtd_alunos', 'ativo']
