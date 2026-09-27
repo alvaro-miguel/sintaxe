@@ -6,8 +6,8 @@ from core.models import Usuario, Turma
 class Tema(models.Model):
     turma = models.ForeignKey(Turma, on_delete=models.CASCADE, related_name='temas')
     tema = models.CharField(max_length=255)
-    dataPublicacao = models.DateTimeField(auto_now_add=True)
-    dataFimEntrega = models.DateTimeField()
+    data_postagem = models.DateTimeField(auto_now_add=True)
+    data_entrega = models.DateTimeField()
 
     def __str__(self):
         return self.tema
@@ -22,9 +22,9 @@ class Redacao(models.Model):
     )
     aluno = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='redacoes', limit_choices_to={'tipo_usuario': 'ALUNO'})
     tema = models.ForeignKey(Tema, on_delete=models.CASCADE, related_name='redacoes')
-    textoRedacao = models.TextField()
+    texto_redacao = models.TextField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ENVIADA')
-    dataEnvio = models.DateTimeField(auto_now_add=True)
+    data_envio = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         unique_together = ('aluno', 'tema')
@@ -40,8 +40,8 @@ class Avaliacao(models.Model):
     c3 = models.IntegerField(default=0)
     c4 = models.IntegerField(default=0)
     c5 = models.IntegerField(default=0)
-    notaFinal = models.IntegerField(default=0)
-    feedbackTexto = models.TextField()
+    nota_final = models.IntegerField(default=0)
+    feedback = models.TextField()
 
     def __str__(self):
         return f"Avaliação da {self.redacao}"
