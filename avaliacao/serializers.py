@@ -16,4 +16,4 @@ class RedacaoSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = Redacao
-        fields = ['id', 'aluno', 'tema', 'texto_redacao', 'status', 'data_envio', 'avaliacao']
+        fields = ['id', 'aluno', 'tema', 'texto_redacao', 'status', 'criado_em', 'avaliacao', 'assinatura']

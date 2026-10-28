@@ -40,45 +40,20 @@ class Usuario(AbstractUser, CommonModel):
     TIPO_USUARIO_CHOICES = (
         ('ALUNO', 'Aluno'),
         ('PROFESSOR', 'Professor'),
-        ('COORDENACAO','Coordenacao'),
     )
     nome = models.CharField(max_length=255)
     email = models.EmailField(unique=True)
     telefone = models.CharField(max_length=15)
     tipo_usuario = models.CharField(max_length=20, choices=TIPO_USUARIO_CHOICES)
 
+
+    @property
+    def is_aluno(self):
+        return self.tipo_usuario == 'ALUNO'
+
+    @property
+    def is_professor(self):
+        return self.tipo_usuario == 'PROFESSOR'
+
     def __str__(self):
         return f"({self.get_tipo_usuario_display()}) - {self.username}"
-
-
-class Endereco(CommonModel):
-    cep = models.CharField(max_length=9)
-    estado = models.CharField(max_length=2)
-    cidade = models.CharField(max_length=100)
-    bairro = models.CharField(max_length=100)
-    rua = models.CharField(max_length=255)
-    numero_endereco = models.CharField(max_length=10)
-
-    def __str__(self):
-        return f"{self.numero_endereco} - {self.rua}, {self.cidade}({self.estado})"
-
-
-class Escola(CommonModel):
-    nome = models.CharField(max_length=50)
-    telefone = models.CharField(max_length=15)
-    cnpj = models.CharField(max_length=18)
-    endereco = models.OneToOneField(Endereco, on_delete=models.CASCADE, related_name='escola')
-    membros = models.ManyToManyField(Usuario, related_name='escolas')
-
-    def __str__(self):
-        return f"{self.nome} - CNPJ: {self.cnpj}"
-
-
-class Turma(CommonModel):
-    escola = models.ForeignKey(Escola, on_delete=models.CASCADE, related_name='turmas')
-    professor = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='turmas_ministradas', limit_choices_to={'tipo_usuario': 'PROFESSOR'})
-    alunos = models.ManyToManyField(Usuario, related_name='turmas_matriculadas', limit_choices_to={'tipo_usuario': 'ALUNO'})
-    codigo_turma = models.CharField(max_length=50, unique=True)
-
-    def __str__(self):
-        return f"Turma: {self.codigo_turma} | EScola: {self.escola.nome} | Ministrada por: {self.professor}"

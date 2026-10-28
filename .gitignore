@@ -26,3 +26,11 @@ meu_modelo_treinado_enem/
 .DS_Store
 
 dataset/
+
+/home/alvaro/Área de trabalho/redaON/resumo projeto de pesquisa_alvaro.pdf
+
+# Documentos e Guias de Referência
+*.pdf
+contexto_e_momento_atual.txt
+mapa_de_referencia_modelagem.*
+validacoes_camadas_django_drf.*
