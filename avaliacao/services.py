@@ -8,9 +8,9 @@ from marketplace.models import Assinatura
 @transaction.atomic
 def submeter_redacao(aluno_id, tema_id, texto_redacao, assinatura_id):
 
-    aluno = Usuario.objects.get(id=aluno_id, tipo_usuario='ALUNO')
-    assinatura = Assinatura.objects.get(id=assinatura_id)
-    tema = Tema.objects.get(id=tema_id)
+    aluno = Usuario.active_objects.get(id=aluno_id, tipo_usuario='ALUNO')
+    assinatura = Assinatura.active_objects.get(id=assinatura_id)
+    tema = Tema.active_objects.get(id=tema_id)
 
     if len(texto_redacao.split()) == 0:
         raise ValueError("Redação vazia!")
@@ -24,7 +24,7 @@ def submeter_redacao(aluno_id, tema_id, texto_redacao, assinatura_id):
     if assinatura.saldo_redacoes == 0:
         raise ValueError("O saldo de redações disponívels esgotou!")
 
-    redacao, created = Redacao.objects.get_or_create(
+    redacao, created = Redacao.active_objects.get_or_create(
         assinatura=assinatura,
         aluno=aluno, 
         tema=tema,
@@ -42,7 +42,7 @@ def submeter_redacao(aluno_id, tema_id, texto_redacao, assinatura_id):
 @transaction.atomic
 def nota_IA(id_redacao):
 
-    redacao = Redacao.objects.select_for_update().get(id=id_redacao)
+    redacao = Redacao.active_objects.select_for_update().get(id=id_redacao)
     
     #simulando chamada do tensorflow, a implementação real importa o modelo treinado
     # Ex: notas = run_model_prediction(redacao.textoRedacao)
@@ -57,7 +57,7 @@ def nota_IA(id_redacao):
         'feedback_professor': "..."
     }
 
-    avaliacao, _ = Avaliacao.objects.get_or_create(redacao=redacao)
+    avaliacao, _ = Avaliacao.active_objects.get_or_create(redacao=redacao)
     avaliacao.c1 = notas['c1']
     avaliacao.c2 = notas['c2']
     avaliacao.c3 = notas['c3']
@@ -76,9 +76,10 @@ def nota_IA(id_redacao):
 
 @transaction.atomic
 def criar_tema(professor_id, titulo_tema, data_entrega):
+    professor=Usuario.active_objects.get(id=professor_id)
 
-    novo_tema = Tema.objects.create(
-        professor=Usuario.objects.get(id=professor_id),
+    novo_tema = Tema(
+        professor=professor,
         titulo = titulo_tema,
         data_entrega=data_entrega
     )
@@ -89,12 +90,12 @@ def criar_tema(professor_id, titulo_tema, data_entrega):
 
 @transaction.atomic
 def nota_professor(redacao_id, professor_id, notas_acuradas):
-    redacao = Redacao.objects.select_for_update().get(id=redacao_id)
+    redacao = Redacao.active_objects.select_for_update().get(id=redacao_id)
 
     if redacao.professor_corretor.id != professor_id:
         raise PermissionError("Professor errado!")
 
-    avaliacao = Avaliacao.objects.get(redacao=redacao)
+    avaliacao = Avaliacao.active_objects.get(redacao=redacao)
 
     avaliacao.c1 = notas_acuradas.get('c1')
     avaliacao.c2 = notas_acuradas.get('c2')
@@ -103,7 +104,7 @@ def nota_professor(redacao_id, professor_id, notas_acuradas):
     avaliacao.c5 = notas_acuradas.get('c5')
     avaliacao.nota_final = notas_acuradas.get('nota_final')
     avaliacao.feedback_professor = notas_acuradas.get('feedback_professor')
-    avaliacao.professor = Usuario.objects.get(id=professor_id)
+    avaliacao.professor = Usuario.active_objects.get(id=professor_id)
 
     avaliacao.save()
     redacao.status = 'NOTA_ACURADA'

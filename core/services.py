@@ -4,7 +4,7 @@ from core.models import Usuario
 
 @transaction.atomic
 def cadastrar_usuario(dados, tipo_usuario):
-    usuario = Usuario.objects.create(
+    usuario = Usuario(
         username=dados.get('username'),
         nome=dados.get('nome'),
         email=dados.get('email'),
@@ -14,23 +14,22 @@ def cadastrar_usuario(dados, tipo_usuario):
 
     if dados.get('password'):
         usuario.set_password(dados.get('password'))
-        usuario.save()
 
+    usuario.save()
     return usuario
 
 
 @transaction.atomic
-def desativar_registro(self):
+def desativar_registro(usuario:Usuario):
     lixo = uuid.uuid4().hex[:8]
 
-    if hasattr(self, 'email') and self.email:
-        self.email = f"del_{lixo}_{self.email}"
+    if usuario.email:
+        usuario.email = f"del_{lixo}_{usuario.email}"
 
-    if hasattr(self, 'username') and self.username:
-        self.username = f"del_{lixo}_{self.username}"
+    if usuario.username:
+        usuario.username = f"del_{lixo}_{usuario.email}"
 
-    self.save()
-    self.delete()
+    usuario.delete()
 
 
 @transaction.atomic
