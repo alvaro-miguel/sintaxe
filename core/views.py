@@ -31,6 +31,10 @@ class UsuarioViewSet(viewsets.ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         try:                
             usuario = self.get_object()
+
+            if request.user.id != usuario.id and not request.user.is_staff:
+                return Response({'erro': 'Você não tem permissão para desativar esta conta.'}, status=status.HTTP_403_FORBIDDEN)
+            
             desativar_registro(usuario)
             return Response(status=status.HTTP_204_NO_CONTENT)
         except Exception as e:
@@ -54,6 +58,9 @@ class UsuarioViewSet(viewsets.ModelViewSet):
     def alterar_senha(self, request, pk=None):
         try:
             usuario = self.get_object()
+            if request.user.id != usuario.id:
+                 return Response({'erro': 'Você não tem permissão para alterar esta senha.'}, status=status.HTTP_403_FORBIDDEN)
+            
             nova_senha = request.data.get('nova_senha')
 
             if not nova_senha:
