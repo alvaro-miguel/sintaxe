@@ -1,7 +1,6 @@
 from django.db import models
 from core.models import CommonModel, Usuario
 
-# Create your models here.
 
 class Plano(CommonModel):
     professor = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name="planos", limit_choices_to={'tipo_usuario': 'PROFESSOR'})
