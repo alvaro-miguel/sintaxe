@@ -2,14 +2,23 @@ import uuid
 from django.db import transaction
 from core.models import Usuario
 
+
 @transaction.atomic
-def cadastrar_usuario(dados, tipo_usuario):
+def cadastrar_usuario(dados, tipo_usuario=None):
+    tipo = tipo_usuario or dados.get('tipo_usuario')
+
+    if tipo not in dict(Usuario.TIPO_USUARIO_CHOICES):
+        raise ValueError('Tipo de usuário inválido.')
+
+    if not tipo:
+        raise ValueError('Tipo de usuário não explicitado')
+
     usuario = Usuario(
         username=dados.get('username'),
         nome=dados.get('nome'),
         email=dados.get('email'),
-        tipo_usuario=tipo_usuario,
-        telefone=dados.get('telefone')
+        tipo_usuario=tipo,
+        telefone=dados.get('telefone'),
     )
 
     if dados.get('password'):
@@ -20,22 +29,24 @@ def cadastrar_usuario(dados, tipo_usuario):
 
 
 @transaction.atomic
-def desativar_registro(usuario:Usuario):
+def desativar_registro(usuario: Usuario):
     lixo = uuid.uuid4().hex[:8]
 
     if usuario.email:
-        usuario.email = f"del_{lixo}_{usuario.email}"
+        email_original = usuario.email
+        usuario.email = f"del_{lixo}_{email_original}"
 
     if usuario.username:
-        usuario.username = f"del_{lixo}_{usuario.email}"
+        username_original = usuario.username
+        usuario.username = f"del_{lixo}_{username_original}"
 
-    usuario.delete()
+    usuario.save()
+    usuario.delete() 
 
 
 @transaction.atomic
 def alterar_senha(usuario_id, nova_senha):
-    usuario = Usuario.objects.get(id=usuario_id)
+    usuario = Usuario.active_objects.get(id=usuario_id)
     usuario.set_password(nova_senha)
     usuario.save()
-
     return usuario
