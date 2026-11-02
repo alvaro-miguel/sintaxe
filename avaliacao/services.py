@@ -17,6 +17,9 @@ def submeter_redacao(aluno_id, tema_id, texto_redacao, assinatura_id):
     if assinatura.aluno.id != aluno_id:
         raise ValueError('Aluno não possui assinatura!')
 
+    if tema.professor_id!= assinatura.plano.professor_id:
+        raise ValueError("Este tema não pertence ao professor do plano assinado!")
+
     existente = Redacao.active_objects.filter(
         assinatura=assinatura, aluno=aluno, tema=tema,
     ).first()
