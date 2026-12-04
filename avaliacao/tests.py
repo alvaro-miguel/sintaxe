@@ -1,6 +1,12 @@
+import json
+import os
 from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import patch
 
+import httpx
 from django.utils import timezone
+from groq import NotFoundError
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -18,6 +24,9 @@ def itens(resposta):
 
 class AvaliacaoAPITests(APITestCase):
     def setUp(self):
+        ambiente = patch.dict(os.environ, {'CORRECAO_API_KEY': ''})
+        ambiente.start()
+        self.addCleanup(ambiente.stop)
         self.prof1 = Usuario.objects.create_user(
             username='prof1', password='SenhaForte123', email='prof1@x.com',
             nome='Prof 1', telefone='11999999991', tipo_usuario='PROFESSOR',
@@ -73,9 +82,20 @@ class AvaliacaoAPITests(APITestCase):
             'assinatura': assinatura.id,
         }, format='json')
 
-    def _processar_ia(self):
+    def _processar_ia(self, aderencia='adequada', **campos):
+        dados = {
+            'aderencia_tematica': aderencia,
+            'c1': 160, 'c2': 120, 'c3': 160, 'c4': 160, 'c5': 120,
+            'feedback_IA': 'Avaliação de teste.',
+            **campos,
+        }
+        completion = SimpleNamespace(choices=[
+            SimpleNamespace(message=SimpleNamespace(content=json.dumps(dados))),
+        ])
         self.client.force_authenticate(self.admin)
-        return self.client.post(f'/api/redacoes/{self.redacao1.id}/processar_ia/')
+        with patch.dict(os.environ, {'CORRECAO_API_KEY': 'teste'}), patch('avaliacao.services.Groq') as groq:
+            groq.return_value.chat.completions.create.return_value = completion
+            return self.client.post(f'/api/redacoes/{self.redacao1.id}/processar_ia/')
 
     # ---------- Temas ----------
 
@@ -121,6 +141,8 @@ class AvaliacaoAPITests(APITestCase):
         self.assertEqual(resposta.status_code, status.HTTP_201_CREATED)
         self.assertEqual(resposta.data['aluno'], self.aluno1.id)
         self.assertEqual(resposta.data['status'], 'ENVIADA')
+        self.assertEqual(resposta.data['status_label'], 'Aguardando avaliação')
+        self.assertIsNone(resposta.data['avaliacao'])
 
     def test_submissao_sem_assinatura_retorna_400(self):
         self.client.force_authenticate(self.aluno1)
@@ -198,6 +220,40 @@ class AvaliacaoAPITests(APITestCase):
         self.client.force_authenticate(self.admin)
         resposta = self.client.post('/api/redacoes/999999/processar_ia/')
         self.assertEqual(resposta.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_fuga_total_zera_nota_e_competencias(self):
+        resposta = self._processar_ia('fuga_total')
+        self.assertEqual(resposta.status_code, status.HTTP_202_ACCEPTED)
+        for campo in ('nota_final', 'c1', 'c2', 'c3', 'c4', 'c5'):
+            self.assertEqual(resposta.data[campo], 0)
+
+    def test_tangenciamento_limita_competencias_2_3_e_5(self):
+        resposta = self._processar_ia('tangenciamento', c3=0)
+        self.assertEqual(resposta.status_code, status.HTTP_202_ACCEPTED)
+        self.assertEqual(resposta.data['nota_final'], 400)
+        self.assertEqual([resposta.data[c] for c in ('c2', 'c3', 'c5')], [40, 0, 40])
+
+    def test_resposta_ia_invalida_nao_cria_avaliacao(self):
+        resposta = self._processar_ia(c1=140)
+        self.assertEqual(resposta.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertFalse(Avaliacao.objects.filter(redacao=self.redacao1).exists())
+
+    def test_reenvio_com_erro_da_groq_oculta_nota_anterior(self):
+        self.assertEqual(self._processar_ia().status_code, status.HTTP_202_ACCEPTED)
+        requisicao = httpx.Request('POST', 'https://api.groq.com/openai/v1/chat/completions')
+        erro = NotFoundError(
+            'Modelo não encontrado',
+            response=httpx.Response(404, request=requisicao),
+            body=None,
+        )
+        with patch.dict(os.environ, {'CORRECAO_API_KEY': 'teste'}), patch('avaliacao.services.Groq') as groq:
+            groq.return_value.chat.completions.create.side_effect = erro
+            resposta = self._submeter(self.aluno1, self.tema1, self.assinatura1, texto='Novo texto.')
+
+        self.assertEqual(resposta.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(resposta.data['status'], 'ENVIADA')
+        self.assertIsNone(resposta.data['avaliacao'])
+        self.assertFalse(Avaliacao.active_objects.filter(redacao=self.redacao1).exists())
 
     # ---------- Revisão humana ----------
 

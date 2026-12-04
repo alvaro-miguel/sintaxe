@@ -184,10 +184,10 @@ class RedacaoViewSet(viewsets.ModelViewSet):
                 {'erro': 'Redação não encontrada.'},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        except Exception as e:
+        if avaliacao is None:
             return Response(
-                {'erro': str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                {'erro': 'Correção por IA indisponível no momento.'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
         return Response(AvaliacaoSerializer(avaliacao).data, status=status.HTTP_202_ACCEPTED)

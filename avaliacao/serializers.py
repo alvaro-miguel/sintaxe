@@ -29,18 +29,30 @@ class AvaliacaoSerializer(serializers.ModelSerializer):
 
 
 class RedacaoSerializer(serializers.ModelSerializer):
-    avaliacao = AvaliacaoSerializer(read_only=True)
+    avaliacao = serializers.SerializerMethodField()
+    status_label = serializers.SerializerMethodField()
     aluno_nome = serializers.CharField(source='aluno.nome', read_only=True)
     tema_titulo = serializers.CharField(source='tema.titulo', read_only=True)
     professor_nome = serializers.CharField(
         source='assinatura.plano.professor.nome', read_only=True,
     )
 
+    def get_avaliacao(self, redacao):
+        avaliacao = getattr(redacao, 'avaliacao', None)
+        if avaliacao is None or not avaliacao.ativo:
+            return None
+        return AvaliacaoSerializer(avaliacao).data
+
+    def get_status_label(self, redacao):
+        if redacao.status == 'ENVIADA':
+            return 'Aguardando avaliação'
+        return redacao.get_status_display()
+
     class Meta:
         model = Redacao
         fields = [
             'id', 'aluno', 'aluno_nome', 'tema', 'tema_titulo',
-            'texto_redacao', 'status', 'criado_em', 'avaliacao',
+            'texto_redacao', 'status', 'status_label', 'criado_em', 'avaliacao',
             'assinatura', 'professor_nome',
         ]
         read_only_fields = ['aluno', 'status', 'criado_em']
