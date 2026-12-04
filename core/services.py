@@ -40,8 +40,19 @@ def desativar_registro(usuario: Usuario):
         username_original = usuario.username
         usuario.username = f"del_{lixo}_{username_original}"
 
+    usuario.is_active = False
     usuario.save()
-    usuario.delete() 
+    usuario.delete()
+
+    if usuario.is_professor:
+        for plano in usuario.planos.filter(ativo=True):
+            plano.delete()
+        for tema in usuario.temas.filter(ativo=True):
+            tema.delete()
+
+    if usuario.is_aluno:
+        for assinatura in usuario.assinaturas.filter(ativo=True):
+            assinatura.delete()
 
 
 @transaction.atomic
